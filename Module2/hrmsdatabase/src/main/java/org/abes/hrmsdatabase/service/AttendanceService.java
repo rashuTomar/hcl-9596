@@ -1,7 +1,9 @@
 package org.abes.hrmsdatabase.service;
 
 
+import org.abes.hrmsdatabase.dto.MonthlyAttendanceResponse;
 import org.abes.hrmsdatabase.model.Attendance;
+import org.abes.hrmsdatabase.model.Employee;
 import org.abes.hrmsdatabase.repository.AttendanceRepository;
 import org.abes.hrmsdatabase.repository.EmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,37 +11,65 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+
 @Service
 public class AttendanceService {
-
     @Autowired
     private AttendanceRepository attendanceRepository;
 
     @Autowired
     private EmployeeRepository employeeRepository;
 
-    public List<Attendance> getAllAttendance() {
-        return attendanceRepository.findAll();
+
+    public String markAttendance(Attendance attendance){
+        long emp_id=attendance.getEmployee().getEmpId();
+        if(employeeRepository.existsById(emp_id)){
+//           if(attendanceRepository.existsByEmployeeEmpIdAndAttendanceDate(emp_id, LocalDate.now()))
+
+            attendanceRepository.save(attendance);
+        }
+        return  "Attendance marked successfully!!!";
     }
 
-    public String markAttendance(Attendance attendance) {
 
-        long emp_id = attendance.getEmployee().getEmpId();
-
-        // Check whether employee exists
-        if (!employeeRepository.existsById(emp_id)) {
-            return "Employee does not exist";
+    public MonthlyAttendanceResponse getMonthlyAttendance(
+            long empId, int month, int year) {
+        System.out.println("Attedance:"+empId+""+month+""+year);
+        if (month < 1 || month > 12) {
+            throw new IllegalArgumentException("Invalid month");
         }
 
-        // Check for duplicate attendance
-        boolean alreadyMarked = attendanceRepository.existsByEmployee_EmpIdAndAttendancedate(emp_id, attendance.getAttendancedate());
+        YearMonth yearMonth = YearMonth.of(year, month);
 
-        if (alreadyMarked) {
-            return "Attendance already marked for this employee on this date";
-        }
-        // Save only if no duplicate exists
-        attendanceRepository.save(attendance);
+        LocalDate startDate = yearMonth.atDay(1);
+        LocalDate endDate = yearMonth.atEndOfMonth();
+        System.out.println("startDate"+startDate);
+        System.out.println("endDate"+endDate);
 
-        return "Attendance marked successfully";
+        Employee employee = employeeRepository.findById(empId)
+                .orElseThrow(() ->
+                        new RuntimeException("Employee not found"));
+
+        long presentDays =
+                attendanceRepository.countPresentDays(
+                        empId, startDate, endDate
+                );
+        System.out.println("Preseent Days"+presentDays);
+        System.out.println("hey,emp details:"+employee.getEmpId()+
+                employee.getEmpName()+
+                employee.getDesignation());
+        return new MonthlyAttendanceResponse(
+                employee.getEmpId(),
+                employee.getEmpName(),
+                employee.getDesignation(),
+                month,
+                year,
+                Math.toIntExact(presentDays)
+        );
     }
+
+
 }

@@ -6,60 +6,62 @@ import org.abes.hrmsdatabase.repository.EmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+
+
 @Service
 public class EmployeeService {
-
     @Autowired
     private EmployeeRepository employeeRepository;
 
-    public String createnewEmployee(Employee newEmp) {
-
+    public String createNewEmployee(Employee newEmp){
         employeeRepository.save(newEmp);
-
-        return "Employees are added successfully";
+        return "Employee is addedd successfully";
     }
 
-    public Employee getEmployeeById(long empId) {
-        return employeeRepository.findById(empId).orElse(null);
+    public String createnewEmployee(Employee newEmp){
+        return createNewEmployee(newEmp);
     }
 
-    public Employee updateEmployee(long empId, Employee updatedEmployee) {
+    public Employee getEmployeeById(long empid){
+        return  employeeRepository.findById(empid).orElse(null);
+    }
 
-        Employee employee = employeeRepository.findById(empId).orElse(null);
 
-        if (employee == null) {
-            return null;
+
+    public String verification(Employee emp){
+        if(employeeRepository.existsByEmail(emp.getEmail())){
+            return "Email already exists";
         }
-
-        employee.setEmpName(updatedEmployee.getEmpName());
-        employee.setEmail(updatedEmployee.getEmail());
-        employee.setPassword(updatedEmployee.getPassword());
-        employee.setStack(updatedEmployee.getStack());
-        employee.setDesignation(updatedEmployee.getDesignation());
-
-        return employeeRepository.save(employee);
+        return "Email is available";
     }
 
-    public Employee DeleteById(long empId) {
-
-        Employee employee = employeeRepository.findById(empId).orElse(null);
-
-        if (employee != null) {
-            employeeRepository.deleteById(empId);
-        }
-
-        return employee;
+    public String login(Employee emp){
+        return employeeRepository.findByEmail(emp.getEmail())
+                .filter(existing -> existing.getPassword().equals(emp.getPassword()))
+                .map(existing -> "Login successful")
+                .orElse("Invalid email or password");
     }
 
-    public String login(Employee loginRequest) {
-        if (loginRequest == null || loginRequest.getPassword() == null) {
-            return "Invalid employee ID or password";
-        }
-
-        Employee employee = employeeRepository.findById(loginRequest.getEmpId()).orElse(null);
-        if (employee == null || !loginRequest.getPassword().equals(employee.getPassword())) {
-            return "Invalid employee ID or password";
-        }
-        return "Login successful";
+    public Employee DeleteById(long empId){
+        return employeeRepository.findById(empId)
+                .map(existing -> {
+                    employeeRepository.delete(existing);
+                    return existing;
+                })
+                .orElse(null);
     }
+
+    public Employee updateEmployee(long empId, Employee updatedEmployee){
+        return employeeRepository.findById(empId)
+                .map(existing -> {
+                    existing.setEmpName(updatedEmployee.getEmpName());
+                    existing.setEmail(updatedEmployee.getEmail());
+                    existing.setPassword(updatedEmployee.getPassword());
+                    existing.setDesignation(updatedEmployee.getDesignation());
+                    existing.setStack(updatedEmployee.getStack());
+                    return employeeRepository.save(existing);
+                })
+                .orElse(null);
+    }
+
 }
