@@ -21,8 +21,10 @@ public class Student {
 
     private String name;
 
-    @ManyToOne
-    @JoinColumn(name = "department_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "department_id",
+                nullable = false
+    )
     private Department department;
 
 
